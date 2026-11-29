@@ -1,0 +1,16 @@
+Package: mlr3bagging
+Type: Package
+Encoding: UTF-8
+Title: Bagging Learner for 'mlr3'
+Version: 2026.11.26
+Authors@R: person("Ahmed", "Qais",
+     email="ahmedqais815@gmail.com",
+     role=c("aut", "cre"))
+Description: Provides a classification bagging learner for 'mlr3'.
+ It wraps the bagging function of the 'ipred' package,
+ which aggregates classification trees trained on bootstrap samples.
+License: GPL-3
+URL: https://github.com/ahmedqa3/mlr3bagging
+BugReports: https://github.com/ahmedqa3/mlr3bagging/issues
+Imports: mlr3, paradox, R6, ipred, rpart, stats
+Suggests: testthat, mlr3learners

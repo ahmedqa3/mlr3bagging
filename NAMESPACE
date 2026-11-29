@@ -1,0 +1,7 @@
+importFrom(mlr3, LearnerClassif)
+importFrom(R6, R6Class)
+importFrom(paradox, ps)
+importFrom(ipred, bagging)
+importFrom(rpart, rpart.control)
+importFrom(stats, predict)
+export(LearnerClassifBagging)
