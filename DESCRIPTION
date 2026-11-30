@@ -13,5 +13,5 @@ License: GPL-3
 URL: https://github.com/ahmedqa3/mlr3bagging
 BugReports: https://github.com/ahmedqa3/mlr3bagging/issues
 Imports: mlr3, paradox, R6, ipred, rpart, stats
-Suggests: testthat, mlr3learners
+Suggests: testthat, mlr3learners, knitr, rmarkdown
 VignetteBuilder: knitr
