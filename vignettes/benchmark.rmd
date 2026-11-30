@@ -1,0 +1,116 @@
+---
+title: "Benchmarking the Bagging Learner"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Benchmarking the Bagging Learner}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r}
+library(data.table)
+library(ggplot2)
+library(mlr3)
+library(mlr3learners)
+library(mlr3tuning)
+library(mlr3bagging)
+```
+
+## Introduction
+
+This vignette compares the performance of our custom `classif.bagging` learner
+against featureless, cvgmnet and knn (auto-tuned) on two datasets (`sonar` and `spam`). 
+I use 5-fold cross-validation to estimate classification error rates
+
+## Benchmark Setup
+
+We define the tasks, learners, and resampling strategy. The KNN learner uses
+an auto-tuner to find the best number of neighbors between 1 and 30
+
+```{r}
+nb_blocs <-5
+k_max <- 30
+
+task_liste <- mlr3::tsks(c("sonar", "spam"))
+
+learner_knn <- mlr3learners::LearnerClassifKKNN$new()
+learner_knn$param_set$values$k <- paradox::to_tune(1, k_max)
+knn_auto <- mlr3tuning::auto_tuner(
+  learner = learner_knn,
+  tuner = mlr3tuning::tnr("grid_search", resolution=k_max),
+  resampling = mlr3::rsmp("cv", folds=3),
+  measure = mlr3::msr("classif.ce"),
+  id = "knn")
+
+learner_liste <- list(
+  mlr3bagging::LearnerClassifBagging$new()$configure(id = "bagging"),
+  mlr3::LearnerClassifFeatureless$new()$configure(id = "featureless"),
+  mlr3learners::LearnerClassifCVGlmnet$new()$configure(id = "cv_glmnet"),
+  knn_auto)
+```
+
+## Execution
+
+Run the outer benchmark using 5-fold cross-validation. This may take a few
+minutes.
+
+```{r}
+set.seed(1)
+kfoldcv <- mlr3::rsmp("cv", folds = nb_blocs)
+ma_grille <- mlr3::benchmark_grid(task_liste, learner_liste, kfoldcv)
+bench_result <- mlr3::benchmark(ma_grille)
+```
+
+## Results
+
+extract the classification error rates and calculate summary statistics
+
+```{r}
+score_dt <- bench_result$score(mlr3::msr("classif.ce"))
+resultats_dt <- data.table::data.table(
+  dataset = score_dt$task_id,
+  algorithme = score_dt$learner_id,
+  bloc = score_dt$iteration,
+  erreur_pct = 100*score_dt$classif.ce)
+```
+
+## Paired t-tests
+
+We test whether the difference in error rates between Bagging and each
+competitor is statistically significant across the 5 folds. Results should be
+interpreted cautiously because cross-validation folds are not fully independent.
+
+```{r}
+large_dt <- data.table::dcast(
+  resultats_dt, dataset + bloc ~ algorithme, value.var = "erreur_pct")
+autres_algos <- setdiff(unique(resultats_dt$algorithme), "bagging")
+p_liste <- list()
+for(autre_algo in autres_algos){
+  p_liste[[autre_algo]] <- large_dt[, .(
+    autre_algo = autre_algo,
+    difference_moyenne = mean(bagging - .SD[[autre_algo]]),
+    valeur_p = t.test(bagging, .SD[[autre_algo]], paired = TRUE)$p.value
+  ), by = dataset]
+}
+p_dt <- data.table::rbindlist(p_liste)
+print(p_dt[order(dataset, autre_algo)])
+```
+
+## Visualization
+
+The plot below shows the distribution of classification errors for each
+algorithm and dataset. Each point represents one fold of the cross-validation.
+
+```{r}
+gg <- ggplot()+
+  facet_grid(dataset ~ .)+
+  geom_point(aes(
+    x = erreur_pct, y = algorithme),
+    data = resultats_dt)
+gg
+```
+
+## Conclusion
+
+- On Spam: The Bagging learner significantly outperforms both GLMNET and KNN, demonstrating its effectiveness in capturing non-linear interactions in high-dimensional data.
+- On Sonar: Bagging performs comparably to GLMNET but slightly worse than the auto-tuned KNN. However, the difference is not always statistically significant due to variance in small datasets.

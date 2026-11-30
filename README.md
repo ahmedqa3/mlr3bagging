@@ -12,14 +12,15 @@ remotes::install_github("ahmedqa3/mlr3bagging")
 ## Usage
 
 ```r
-task <- mlr3::tsk("iris")
+task <- mlr3::tsk("sonar")
 learner <- mlr3bagging::LearnerClassifBagging$new()
-learner$param_set$values$nbagg <- 25L
+learner$param_set$values$nbagg <- 10L
 learner$predict_type <- "prob"
-train.rows <- c(1:40, 51:90, 101:140)
-learner$train(task, row_ids = train.rows)
-pred <- learner$predict(task, row_ids = setdiff(1:150, train.rows))
-pred$score(mlr3::msr("classif.ce"))
+train_rows <- seq(1, task$nrow, by = 2)
+test_rows <- seq(2, task$nrow, by = 2)
+learner$train(task, row_ids = train_rows)
+prediction <- learner$predict(task, row_ids = test_rows)
+prediction$score(mlr3::msr("classif.ce"))
 ```
 
 ## Related work
