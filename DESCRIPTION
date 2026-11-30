@@ -10,8 +10,8 @@ Description: Provides a classification bagging learner for 'mlr3'.
  It wraps the bagging function of the 'ipred' package,
  which aggregates classification trees trained on bootstrap samples.
 License: GPL-3
-URL: https://github.com/ahmedqa3/mlr3bagging , https://mlr3bagging.netlify.app
+URL: https://github.com/ahmedqa3/mlr3bagging
 BugReports: https://github.com/ahmedqa3/mlr3bagging/issues
 Imports: mlr3, paradox, R6, ipred, rpart
-Suggests: testthat, mlr3learners, knitr, rmarkdown, mlr3tuning, glmnet, kknn, pkgdown
+Suggests: testthat, mlr3learners, knitr, rmarkdown, mlr3tuning, glmnet, kknn
 VignetteBuilder: knitr
